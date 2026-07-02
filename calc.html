@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Simple Calculator App</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background:
+        radial-gradient(circle at top left, #ffe29f, transparent 35%),
+        radial-gradient(circle at bottom right, #7f7fd5, transparent 35%),
+        linear-gradient(135deg, #86a8e7, #91eae4);
+      padding: 24px;
+    }
+
+    .calculator {
+      width: 100%;
+      max-width: 380px;
+      padding: 24px;
+      border-radius: 32px;
+      background: rgba(20, 20, 30, 0.82);
+      backdrop-filter: blur(18px);
+      box-shadow: 0 30px 90px rgba(0, 0, 0, 0.35);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+    }
+
+    .title {
+      color: #ffffff;
+      font-size: 18px;
+      font-weight: 700;
+      margin-bottom: 18px;
+      opacity: 0.9;
+    }
+
+    .display {
+      width: 100%;
+      min-height: 110px;
+      padding: 18px;
+      margin-bottom: 20px;
+      border-radius: 24px;
+      background: rgba(255, 255, 255, 0.08);
+      color: white;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      align-items: flex-end;
+      overflow: hidden;
+    }
+
+    .previous {
+      min-height: 26px;
+      font-size: 18px;
+      opacity: 0.55;
+      word-break: break-all;
+      text-align: right;
+    }
+
+    .current {
+      font-size: 46px;
+      font-weight: 700;
+      line-height: 1.1;
+      word-break: break-all;
+      text-align: right;
+    }
+
+    .buttons {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+    }
+
+    button {
+      height: 68px;
+      border: none;
+      border-radius: 22px;
+      font-size: 24px;
+      font-weight: 700;
+      cursor: pointer;
+      color: white;
+      background: rgba(255, 255, 255, 0.12);
+      transition: 0.15s ease;
+      user-select: none;
+    }
+
+    button:hover {
+      transform: translateY(-2px);
+      background: rgba(255, 255, 255, 0.2);
+    }
+
+    button:active {
+      transform: scale(0.95);
+    }
+
+    .operator {
+      background: #ff9f0a;
+    }
+
+    .operator:hover {
+      background: #ffb340;
+    }
+
+    .function {
+      background: rgba(255, 255, 255, 0.28);
+      color: #111;
+    }
+
+    .function:hover {
+      background: rgba(255, 255, 255, 0.42);
+    }
+
+    .equals {
+      background: #34c759;
+    }
+
+    .equals:hover {
+      background: #4ed36d;
+    }
+
+    .zero {
+      grid-column: span 2;
+    }
+
+    @media (max-width: 420px) {
+      .calculator {
+        max-width: 100%;
+        padding: 20px;
+      }
+
+      button {
+        height: 62px;
+        font-size: 22px;
+      }
+
+      .current {
+        font-size: 40px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <main class="calculator">
+    <div class="title">Simple Calculator</div>
+
+    <section class="display">
+      <div id="previous" class="previous"></div>
+      <div id="current" class="current">0</div>
+    </section>
+
+    <section class="buttons">
+      <button class="function" data-action="clear">AC</button>
+      <button class="function" data-action="delete">⌫</button>
+      <button class="function" data-action="percent">%</button>
+      <button class="operator" data-operator="÷">÷</button>
+
+      <button data-number="7">7</button>
+      <button data-number="8">8</button>
+      <button data-number="9">9</button>
+      <button class="operator" data-operator="×">×</button>
+
+      <button data-number="4">4</button>
+      <button data-number="5">5</button>
+      <button data-number="6">6</button>
+      <button class="operator" data-operator="-">−</button>
+
+      <button data-number="1">1</button>
+      <button data-number="2">2</button>
+      <button data-number="3">3</button>
+      <button class="operator" data-operator="+">+</button>
+
+      <button class="zero" data-number="0">0</button>
+      <button data-number=".">.</button>
+      <button class="equals" data-action="calculate">=</button>
+    </section>
+  </main>
+
+  <script>
+    const previousDisplay = document.getElementById("previous");
+    const currentDisplay = document.getElementById("current");
+    const buttons = document.querySelectorAll("button");
+
+    let currentValue = "0";
+    let previousValue = "";
+    let operator = null;
+    let shouldResetScreen = false;
+
+    buttons.forEach((button) => {
+      button.addEventListener("click", () => {
+        const number = button.dataset.number;
+        const selectedOperator = button.dataset.operator;
+        const action = button.dataset.action;
+
+        if (number !== undefined) {
+          inputNumber(number);
+        }
+
+        if (selectedOperator !== undefined) {
+          chooseOperator(selectedOperator);
+        }
+
+        if (action === "clear") {
+          clearCalculator();
+        }
+
+        if (action === "delete") {
+          deleteNumber();
+        }
+
+        if (action === "percent") {
+          convertPercent();
+        }
+
+        if (action === "calculate") {
+          calculate();
+        }
+
+        updateDisplay();
+      });
+    });
+
+    function inputNumber(number) {
+      if (shouldResetScreen) {
+        currentValue = "0";
+        shouldResetScreen = false;
+      }
+
+      if (number === "." && currentValue.includes(".")) {
+        return;
+      }
+
+      if (currentValue === "0" && number !== ".") {
+        currentValue = number;
+        return;
+      }
+
+      currentValue += number;
+    }
+
+    function chooseOperator(selectedOperator) {
+      if (operator !== null && !shouldResetScreen) {
+        calculate();
+      }
+
+      previousValue = currentValue;
+      operator = selectedOperator;
+      shouldResetScreen = true;
+    }
+
+    function calculate() {
+      if (operator === null || shouldResetScreen) {
+        return;
+      }
+
+      const prev = parseFloat(previousValue);
+      const current = parseFloat(currentValue);
+
+      if (isNaN(prev) || isNaN(current)) {
+        return;
+      }
+
+      let result;
+
+      switch (operator) {
+        case "+":
+          result = prev + current;
+          break;
+        case "-":
+          result = prev - current;
+          break;
+        case "×":
+          result = prev * current;
+          break;
+        case "÷":
+          if (current === 0) {
+            currentValue = "Error";
+            previousValue = "";
+            operator = null;
+            shouldResetScreen = true;
+            return;
+          }
+          result = prev / current;
+          break;
+        default:
+          return;
+      }
+
+      currentValue = formatResult(result);
+      previousValue = "";
+      operator = null;
+      shouldResetScreen = true;
+    }
+
+    function clearCalculator() {
+      currentValue = "0";
+      previousValue = "";
+      operator = null;
+      shouldResetScreen = false;
+    }
+
+    function deleteNumber() {
+      if (currentValue === "Error" || shouldResetScreen) {
+        currentValue = "0";
+        shouldResetScreen = false;
+        return;
+      }
+
+      if (currentValue.length === 1) {
+        currentValue = "0";
+      } else {
+        currentValue = currentValue.slice(0, -1);
+      }
+    }
+
+    function convertPercent() {
+      if (currentValue === "Error") {
+        return;
+      }
+
+      currentValue = formatResult(parseFloat(currentValue) / 100);
+    }
+
+    function formatResult(number) {
+      if (!Number.isFinite(number)) {
+        return "Error";
+      }
+
+      return Number(number.toFixed(10)).toString();
+    }
+
+    function updateDisplay() {
+      currentDisplay.textContent = currentValue;
+
+      if (operator !== null) {
+        previousDisplay.textContent = `${previousValue} ${operator}`;
+      } else {
+        previousDisplay.textContent = "";
+      }
+    }
+
+    document.addEventListener("keydown", (event) => {
+      const key = event.key;
+
+      if (!isNaN(key) || key === ".") {
+        inputNumber(key);
+      }
+
+      if (key === "+") {
+        chooseOperator("+");
+      }
+
+      if (key === "-") {
+        chooseOperator("-");
+      }
+
+      if (key === "*") {
+        chooseOperator("×");
+      }
+
+      if (key === "/") {
+        event.preventDefault();
+        chooseOperator("÷");
+      }
+
+      if (key === "Enter" || key === "=") {
+        calculate();
+      }
+
+      if (key === "Backspace") {
+        deleteNumber();
+      }
+
+      if (key === "Escape") {
+        clearCalculator();
+      }
+
+      updateDisplay();
+    });
+  </script>
+</body>
+</html>
